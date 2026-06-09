@@ -1,0 +1,112 @@
+﻿import { useState } from 'react';
+import { submitTask } from '../../api/submissions';
+
+const SubmitTaskModal = ({ task, onClose, onSubmitted }) => {
+  const [files, setFiles] = useState([]);
+  const [notes, setNotes] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleFileChange = (e) => {
+    setFiles(Array.from(e.target.files));
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (isLoading) return;
+    setIsLoading(true);
+    const formData = new FormData();
+    files.forEach((file) => formData.append('files', file));
+    formData.append('notes', notes);
+    try {
+      await submitTask(task._id, formData);
+      onSubmitted();
+      onClose();
+    } catch (err) {
+      alert(err.response?.data?.message || 'Submission failed');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/65 backdrop-blur-sm flex items-center justify-center z-[200] p-6"
+      onClick={onClose}>
+      <div className="bg-bg-card border border-border rounded-xl w-full max-w-lg shadow-[0_32px_80px_rgba(0,0,0,0.6)] animate-modal-in"
+        onClick={(e) => e.stopPropagation()}>
+
+        {/* Header */}
+        <div className="flex items-center justify-between px-6 py-5 border-b border-border">
+          <h2 className="text-[17px] font-semibold text-text-primary">Submit Task</h2>
+          <button onClick={onClose}
+            className="bg-transparent border-none text-text-muted text-base cursor-pointer px-2 py-1 rounded-md hover:bg-bg-hover hover:text-text-primary transition-all">✕</button>
+        </div>
+
+        {/* Task info strip */}
+        <div className="px-6 py-3.5 bg-bg-surface border-b border-border">
+          <p className="text-[14px] font-semibold text-text-primary">{task.title || 'Untitled Task'}</p>
+          {task.dueDate && (
+            <p className="text-[12px] text-text-faint mt-0.5">Due: {task.dueDate}</p>
+          )}
+        </div>
+
+        {/* Form */}
+        <form onSubmit={handleSubmit} className="p-6 flex flex-col gap-5">
+
+          {/* File upload */}
+          <div className="flex flex-col gap-1.5">
+            <label className="text-[11px] font-semibold uppercase tracking-[0.5px] text-text-muted">
+              Upload Files
+            </label>
+            
+            <input id="sub-file" type="file" multiple onChange={handleFileChange} className="file-input-hidden" />
+            <label htmlFor="sub-file"
+              className="flex flex-col items-center justify-center gap-2 py-7 px-4 bg-bg-input border-2 border-dashed border-border rounded-lg cursor-pointer hover:border-primary hover:bg-primary/5 transition-all text-center">
+              {files.length ? (
+                <div className="space-y-1">
+                  <span className="text-[13px] text-primary font-medium">📎 {files.length} selected file{files.length > 1 ? 's' : ''}</span>
+                  <div className="text-[12px] text-text-muted">
+                    {files.map((file) => file.name).join(', ')}
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <span className="text-xl">⬆</span>
+                  <span className="text-[13px] text-text-muted">Click to choose files</span>
+                </>
+              )}
+            </label>
+          </div>
+
+          {/* Notes */}
+          <div className="flex flex-col gap-1.5">
+            <label className="text-[11px] font-semibold uppercase tracking-[0.5px] text-text-muted">Notes</label>
+            <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={4}
+              placeholder="Describe what you've done, include any relevant links..."
+              className="w-full bg-bg-input border border-border rounded-lg px-3.5 py-2.5 text-sm text-text-primary outline-none placeholder:text-[#4e4a6e] focus:border-primary focus:ring-[3px] focus:ring-primary/15 transition-all font-sans resize-y" />
+          </div>
+
+          
+          <div className="flex justify-end gap-2.5 pt-1 border-t border-border mt-1">
+            <button type="button" onClick={onClose} disabled={isLoading}
+              style={{ opacity: isLoading ? 0.5 : 1, cursor: isLoading ? 'not-allowed' : 'pointer' }}
+              className="px-5 py-2.5 bg-bg-input text-text-muted border border-border rounded-lg text-sm font-medium hover:bg-bg-hover hover:text-text-primary transition-all font-sans">
+              Cancel
+            </button>
+            <button type="submit" disabled={isLoading}
+              style={{ opacity: isLoading ? 0.7 : 1, cursor: isLoading ? 'not-allowed' : 'pointer' }}
+              className={`px-5 py-2.5 rounded-lg text-sm font-semibold text-white border-none transition-all font-sans ${isLoading ? '' : 'btn-gradient'}`}>
+              {isLoading ? (
+                <span className="inline-flex items-center justify-center gap-2">
+                  <span className="w-4 h-4 border-2 border-white/50 border-t-white rounded-full animate-spin" />
+                  Submitting...
+                </span>
+              ) : 'Submit Task'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+export default SubmitTaskModal;
